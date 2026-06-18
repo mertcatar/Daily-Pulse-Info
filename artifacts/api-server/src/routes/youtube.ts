@@ -2,6 +2,8 @@ import { Router } from "express";
 
 const router = Router();
 
+const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
+
 interface YouTubeVideo {
   rank: number;
   title: string;
@@ -12,140 +14,94 @@ interface YouTubeVideo {
   duration: string | null;
 }
 
-function extractYtInitialData(html: string): unknown | null {
-  const idx = html.indexOf("ytInitialData");
-  if (idx === -1) return null;
-
-  const start = html.indexOf("=", idx) + 1;
-  let braceCount = 0;
-  let i = start;
-  let foundFirst = false;
-
-  while (i < html.length) {
-    const c = html[i];
-    if (c === "{") {
-      braceCount++;
-      foundFirst = true;
-    } else if (c === "}") {
-      braceCount--;
-      if (foundFirst && braceCount === 0) {
-        break;
-      }
-    }
-    i++;
-  }
-
-  const jsonStr = html.slice(start, i + 1).trim();
-  try {
-    return JSON.parse(jsonStr);
-  } catch {
-    return null;
-  }
-}
-
-function walkVideos(obj: unknown, videos: YouTubeVideo[]): void {
-  if (videos.length >= 10) return;
-
-  if (typeof obj !== "object" || obj === null) return;
-
-  if (Array.isArray(obj)) {
-    for (const item of obj) {
-      walkVideos(item, videos);
-      if (videos.length >= 10) return;
-    }
-    return;
-  }
-
-  const record = obj as Record<string, unknown>;
-
-  // If this is a videoRenderer
-  if (record.videoRenderer && typeof record.videoRenderer === "object") {
-    const renderer = record.videoRenderer as Record<string, unknown>;
-    const titleText =
-      (renderer.title?.runs?.[0]?.text as string) ??
-      (renderer.title?.simpleText as string) ??
-      "Başlıksız";
-    const channelName =
-      (renderer.longBylineText?.runs?.[0]?.text as string) ??
-      (renderer.shortBylineText?.runs?.[0]?.text as string) ??
-      "Bilinmiyor";
-    const vid = (renderer.videoId as string) ?? "";
-    const thumb =
-      (renderer.thumbnail?.thumbnails?.[0]?.url as string) ?? null;
-    const viewCount =
-      (renderer.shortViewCountText?.simpleText as string) ??
-      (renderer.viewCountText?.simpleText as string) ??
-      (renderer.shortViewCountText?.runs?.[0]?.text as string) ??
-      null;
-    const dur =
-      (renderer.lengthText?.simpleText as string) ??
-      (renderer.lengthText?.runs?.[0]?.text as string) ??
-      null;
-
-    if (vid && titleText) {
-      videos.push({
-        rank: videos.length + 1,
-        title: titleText,
-        channel: channelName,
-        url: `https://youtube.com/watch?v=${vid}`,
-        thumbnail: thumb,
-        views: viewCount,
-        duration: dur,
-      });
-    }
-  }
-
-  // Recurse into all other fields
-  for (const key of Object.keys(record)) {
-    if (key !== "videoRenderer" && key !== "videoId") {
-      walkVideos(record[key], videos);
-      if (videos.length >= 10) return;
-    }
-  }
-}
-
 router.get("/trends/youtube", async (req, res) => {
   try {
-    const resp = await fetch(
-      "https://www.youtube.com/feed/trending?persist_gl=1&gl=TR",
-      {
-        signal: AbortSignal.timeout(12000),
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Accept:
-            "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-          "Accept-Language": "tr-TR,tr;q=0.9",
-          "Accept-Encoding": "gzip, deflate",
-          Cookie: "CONSENT=YES+TR.tr+;",
-        },
+    if (!YOUTUBE_API_KEY) {
+      return res.status(503).json({
+        error: "YouTube API key yapılandırılmamış",
+      });
+    }
+
+    const url =
+      "https://www.googleapis.com/youtube/v3/videos" +
+      "?part=snippet,contentDetails,statistics" +
+      "&chart=mostPopular" +
+      "&regionCode=TR" +
+      "&maxResults=10" +
+      `&key=${YOUTUBE_API_KEY}`;
+
+    const resp = await fetch(url, {
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Accept: "application/json",
       },
-    );
+    });
 
-    if (!resp.ok) throw new Error(`YouTube HTTP ${resp.status}`);
-
-    const html = await resp.text();
-    const data = extractYtInitialData(html);
-
-    if (!data) {
-      return res.status(502).json({
-        error: "YouTube verileri çözümlenemedi",
-      });
+    if (!resp.ok) {
+      const errorBody = await resp.json().catch(() => ({ error: "HTTP error" }));
+      throw new Error(`YouTube API ${resp.status}: ${JSON.stringify(errorBody)}`);
     }
 
-    const videos: YouTubeVideo[] = [];
-    walkVideos(data, videos);
+    const data = (await resp.json()) as {
+      items?: Array<{
+        id: string;
+        snippet?: {
+          title?: string;
+          channelTitle?: string;
+          thumbnails?: Record<string, { url: string }>;
+        };
+        statistics?: {
+          viewCount?: string;
+        };
+        contentDetails?: {
+          duration?: string;
+        };
+      }>;
+    };
 
-    if (videos.length === 0) {
-      return res.status(502).json({
-        error: "YouTube gündem verileri alınamadı",
-      });
-    }
+    const items = data.items ?? [];
+    const videos: YouTubeVideo[] = items.map((item, i) => {
+      const title = item.snippet?.title ?? "Başlıksız";
+      const channel = item.snippet?.channelTitle ?? "Bilinmiyor";
+      const thumbnails = item.snippet?.thumbnails ?? {};
+      const thumb =
+        thumbnails.high?.url ??
+        thumbnails.medium?.url ??
+        thumbnails.default?.url ??
+        null;
+      const viewCount = item.statistics?.viewCount ?? null;
+      const duration = item.contentDetails?.duration ?? null;
+
+      return {
+        rank: i + 1,
+        title,
+        channel,
+        url: `https://youtube.com/watch?v=${item.id}`,
+        thumbnail: thumb,
+        views: viewCount ? `${Number(viewCount).toLocaleString("tr-TR")} görüntülenme` : null,
+        duration: duration ? formatDuration(duration) : null,
+      };
+    });
 
     res.json(videos);
   } catch (err) {
     res.status(502).json({ error: "YouTube gündem alınamadı" });
   }
 });
+
+function formatDuration(isoDuration: string): string {
+  // Parse ISO 8601 duration (e.g., PT4M30S)
+  const match = isoDuration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return isoDuration;
+
+  const hours = match[1] ? parseInt(match[1], 10) : 0;
+  const minutes = match[2] ? parseInt(match[2], 10) : 0;
+  const seconds = match[3] ? parseInt(match[3], 10) : 0;
+
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 export default router;
