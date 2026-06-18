@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Gündem Paneli API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard data
 paths:
   /healthz:
     get:
@@ -24,6 +25,108 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /weather:
+    get:
+      operationId: getWeather
+      tags: [dashboard]
+      summary: Antalya hava durumu
+      responses:
+        "200":
+          description: Weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherData"
+
+  /currency:
+    get:
+      operationId: getCurrency
+      tags: [dashboard]
+      summary: Döviz ve altın fiyatları
+      responses:
+        "200":
+          description: Currency data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrencyData"
+
+  /news/turkey:
+    get:
+      operationId: getTurkeyNews
+      tags: [dashboard]
+      summary: Türkiye haberleri
+      responses:
+        "200":
+          description: Turkey news list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsItem"
+
+  /news/world:
+    get:
+      operationId: getWorldNews
+      tags: [dashboard]
+      summary: Dünya haberleri
+      responses:
+        "200":
+          description: World news list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsItem"
+
+  /trends/twitter:
+    get:
+      operationId: getTwitterTrends
+      tags: [dashboard]
+      summary: Twitter Türkiye gündemi
+      responses:
+        "200":
+          description: Twitter trending topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendItem"
+
+  /trends/eksisozluk:
+    get:
+      operationId: getEksiTrends
+      tags: [dashboard]
+      summary: Ekşi Sözlük gündemi
+      responses:
+        "200":
+          description: Eksi sozluk trending topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendItem"
+
+  /history/today:
+    get:
+      operationId: getHistoryToday
+      tags: [dashboard]
+      summary: Tarihte bugün
+      responses:
+        "200":
+          description: Historical events today
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEvent"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +137,93 @@ components:
       required:
         - status
 
+    WeatherData:
+      type: object
+      properties:
+        city:
+          type: string
+        temperature:
+          type: number
+        feels_like:
+          type: number
+        humidity:
+          type: number
+        description:
+          type: string
+        icon:
+          type: string
+        wind_speed:
+          type: number
+        min_temp:
+          type: number
+        max_temp:
+          type: number
+      required:
+        - city
+        - temperature
+        - description
+        - humidity
+        - wind_speed
+
+    CurrencyData:
+      type: object
+      properties:
+        usd_try:
+          type: number
+        eur_try:
+          type: number
+        gold_gram_try:
+          type: number
+        gold_ounce_usd:
+          type: number
+        updated_at:
+          type: string
+      required:
+        - usd_try
+        - eur_try
+        - gold_gram_try
+        - updated_at
+
+    NewsItem:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        url:
+          type: string
+        source:
+          type: string
+        published_at:
+          type: ["string", "null"]
+      required:
+        - title
+        - url
+        - source
+
+    TrendItem:
+      type: object
+      properties:
+        rank:
+          type: integer
+        topic:
+          type: string
+        url:
+          type: ["string", "null"]
+        tweet_count:
+          type: ["string", "null"]
+      required:
+        - rank
+        - topic
+
+    HistoryEvent:
+      type: object
+      properties:
+        year:
+          type: string
+        description:
+          type: string
+      required:
+        - year
+        - description
