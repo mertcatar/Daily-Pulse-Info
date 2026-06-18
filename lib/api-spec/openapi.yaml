@@ -142,6 +142,34 @@ paths:
                 items:
                   $ref: "#/components/schemas/HistoryEvent"
 
+  /daily/content:
+    get:
+      operationId: getDailyContent
+      tags: [dashboard]
+      summary: Günün yemeği, fıkrası ve bilmecesi
+      responses:
+        "200":
+          description: Daily content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyContent"
+
+  /events/antalya:
+    get:
+      operationId: getAntalyaEvents
+      tags: [dashboard]
+      summary: Antalya'daki bugünkü etkinlikler
+      responses:
+        "200":
+          description: Antalya events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventItem"
+
 components:
   schemas:
     HealthStatus:
@@ -265,3 +293,55 @@ components:
         - title
         - channel
         - url
+
+    DailyContent:
+      type: object
+      properties:
+        meal:
+          type: object
+          properties:
+            name:
+              type: string
+            description:
+              type: string
+            ingredients:
+              type: string
+            url:
+              type: string
+          required:
+            - name
+            - description
+            - ingredients
+            - url
+        joke:
+          type: string
+        riddle:
+          type: object
+          properties:
+            question:
+              type: string
+            answer:
+              type: string
+          required:
+            - question
+            - answer
+      required:
+        - meal
+        - joke
+        - riddle
+
+    EventItem:
+      type: object
+      properties:
+        title:
+          type: string
+        venue:
+          type: ["string", "null"]
+        date:
+          type: ["string", "null"]
+        url:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+      required:
+        - title
