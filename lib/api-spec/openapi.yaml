@@ -325,10 +325,24 @@ components:
           required:
             - question
             - answer
+        song:
+          type: object
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+            youtubeUrl:
+              type: string
+          required:
+            - title
+            - description
+            - youtubeUrl
       required:
         - meal
         - joke
         - riddle
+        - song
 
     EventItem:
       type: object
