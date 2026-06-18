@@ -53,3 +53,16 @@ export interface HistoryEvent {
   description: string;
 }
 
+export interface YouTubeVideo {
+  rank: number;
+  title: string;
+  channel: string;
+  url: string;
+  /** @nullable */
+  thumbnail?: string | null;
+  /** @nullable */
+  views?: string | null;
+  /** @nullable */
+  duration?: string | null;
+}
+

@@ -112,6 +112,21 @@ paths:
                 items:
                   $ref: "#/components/schemas/TrendItem"
 
+  /trends/youtube:
+    get:
+      operationId: getYouTubeTrends
+      tags: [dashboard]
+      summary: YouTube Turkey trending videos
+      responses:
+        "200":
+          description: YouTube trending videos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/YouTubeVideo"
+
   /history/today:
     get:
       operationId: getHistoryToday
@@ -227,3 +242,26 @@ components:
       required:
         - year
         - description
+
+    YouTubeVideo:
+      type: object
+      properties:
+        rank:
+          type: integer
+        title:
+          type: string
+        channel:
+          type: string
+        url:
+          type: string
+        thumbnail:
+          type: ["string", "null"]
+        views:
+          type: ["string", "null"]
+        duration:
+          type: ["string", "null"]
+      required:
+        - rank
+        - title
+        - channel
+        - url

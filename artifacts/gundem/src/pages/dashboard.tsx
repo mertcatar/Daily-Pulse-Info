@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { 
   RefreshCw, Cloud, Wind, Droplets, Hash, 
   BookOpen, Globe, MapPin, ExternalLink, CalendarDays, Coins, 
-  AlertCircle, ChevronRight, TrendingUp, Compass, Clock
+  AlertCircle, ChevronRight, TrendingUp, Compass, Clock, Play,
+  Banknote
 } from 'lucide-react';
 import {
   useGetWeather, getGetWeatherQueryKey,
@@ -12,6 +13,7 @@ import {
   useGetWorldNews, getGetWorldNewsQueryKey,
   useGetTwitterTrends, getGetTwitterTrendsQueryKey,
   useGetEksiTrends, getGetEksiTrendsQueryKey,
+  useGetYouTubeTrends, getGetYouTubeTrendsQueryKey,
   useGetHistoryToday, getGetHistoryTodayQueryKey
 } from '@workspace/api-client-react';
 
@@ -53,6 +55,32 @@ export default function Dashboard() {
     });
   }, []);
 
+  const [currentTime, setCurrentTime] = useState(
+    new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  );
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const salaryDaysLeft = useMemo(() => {
+    const now = new Date();
+    const today = now.getDate();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    if (today < 10) {
+      return 10 - today;
+    } else if (today > 10) {
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      return daysInMonth - today + 10;
+    }
+    return 0;
+  }, []);
+
   // Fetch all data
   const weather = useGetWeather({ query: { queryKey: getGetWeatherQueryKey() } });
   const currency = useGetCurrency({ query: { queryKey: getGetCurrencyQueryKey() } });
@@ -60,6 +88,7 @@ export default function Dashboard() {
   const worldNews = useGetWorldNews({ query: { queryKey: getGetWorldNewsQueryKey() } });
   const twitterTrends = useGetTwitterTrends({ query: { queryKey: getGetTwitterTrendsQueryKey() } });
   const eksiTrends = useGetEksiTrends({ query: { queryKey: getGetEksiTrendsQueryKey() } });
+  const youtubeTrends = useGetYouTubeTrends({ query: { queryKey: getGetYouTubeTrendsQueryKey() } });
   const historyToday = useGetHistoryToday({ query: { queryKey: getGetHistoryTodayQueryKey() } });
 
   const isRefreshing = 
@@ -69,6 +98,7 @@ export default function Dashboard() {
     worldNews.isFetching || 
     twitterTrends.isFetching || 
     eksiTrends.isFetching || 
+    youtubeTrends.isFetching ||
     historyToday.isFetching;
 
   return (
@@ -82,9 +112,10 @@ export default function Dashboard() {
             </div>
             <div>
               <h1 className="text-2xl font-serif font-bold text-foreground leading-tight tracking-tight">Gündem Paneli</h1>
-              <p className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
+              <p className="text-sm text-muted-foreground font-medium flex items-center gap-2">
                 <CalendarDays className="w-3.5 h-3.5" />
                 {currentDate}
+                <span className="text-xs bg-muted px-1.5 py-0.5 rounded">{currentTime}</span>
               </p>
             </div>
           </div>
@@ -262,6 +293,67 @@ export default function Dashboard() {
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* YouTube Gündemi */}
+          <Card className="col-span-1 shadow-sm border-border/50 bg-card">
+            <CardHeader className="bg-muted/30 pb-4 border-b border-border/50">
+              <CardTitle className="flex items-center gap-2 text-lg font-serif">
+                <Play className="w-5 h-5 text-primary fill-primary" />
+                YouTube Gündemi
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0 px-0">
+              {youtubeTrends.isLoading ? <div className="p-6"><CardSkeleton /></div> : youtubeTrends.isError ? <CardError message="YouTube gündemi yüklenemedi." /> : (
+                <div className="divide-y divide-border/40">
+                  {youtubeTrends.data?.slice(0, 5).map((video, i) => (
+                    <a 
+                      key={i} 
+                      href={video.url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 hover:bg-muted/40 transition-colors group"
+                    >
+                      <div className="text-sm font-serif font-bold text-muted-foreground/60 w-4 text-center group-hover:text-primary transition-colors">
+                        {video.rank}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                          {video.title}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
+                          <span>{video.channel}</span>
+                          {video.views && <span>{video.views}</span>}
+                        </div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Maaş Günü Bilgisi */}
+          <Card className="col-span-1 shadow-sm border-border/50 bg-card border-l-4 border-l-primary">
+            <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+              <CardTitle className="flex items-center gap-2 text-lg font-serif">
+                <Banknote className="w-5 h-5 text-primary" />
+                Maaş Günü
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="flex flex-col items-center text-center">
+                <div className="text-4xl font-serif font-bold text-primary mb-1">
+                  {salaryDaysLeft}
+                </div>
+                <div className="text-sm text-muted-foreground font-medium">
+                  Ayın 10’una kalan gün
+                </div>
+                <div className="text-xs text-muted-foreground/70 mt-1">
+                  {salaryDaysLeft === 1 ? "gün kaldı" : salaryDaysLeft === 0 ? "Bugün maaş günü!" : "gün kaldı"}
+                </div>
+              </div>
             </CardContent>
           </Card>
 

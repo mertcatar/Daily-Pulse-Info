@@ -12,3 +12,4 @@ export * from './historyEvent';
 export * from './newsItem';
 export * from './trendItem';
 export * from './weatherData';
+export * from './youTubeVideo';

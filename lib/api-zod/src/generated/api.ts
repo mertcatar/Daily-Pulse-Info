@@ -96,6 +96,21 @@ export const GetEksiTrendsResponse = zod.array(GetEksiTrendsResponseItem)
 
 
 /**
+ * @summary YouTube Turkey trending videos
+ */
+export const GetYouTubeTrendsResponseItem = zod.object({
+  "rank": zod.number(),
+  "title": zod.string(),
+  "channel": zod.string(),
+  "url": zod.string(),
+  "thumbnail": zod.string().nullish(),
+  "views": zod.string().nullish(),
+  "duration": zod.string().nullish()
+})
+export const GetYouTubeTrendsResponse = zod.array(GetYouTubeTrendsResponseItem)
+
+
+/**
  * @summary Tarihte bugün
  */
 export const GetHistoryTodayResponseItem = zod.object({

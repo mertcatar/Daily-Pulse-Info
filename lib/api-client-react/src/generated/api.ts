@@ -21,7 +21,8 @@ import type {
   HistoryEvent,
   NewsItem,
   TrendItem,
-  WeatherData
+  WeatherData,
+  YouTubeVideo
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -564,6 +565,83 @@ export function useGetEksiTrends<TData = Awaited<ReturnType<typeof getEksiTrends
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetEksiTrendsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetYouTubeTrendsUrl = () => {
+
+
+
+
+  return `/api/trends/youtube`
+}
+
+/**
+ * @summary YouTube Turkey trending videos
+ */
+export const getYouTubeTrends = async ( options?: RequestInit): Promise<YouTubeVideo[]> => {
+
+  return customFetch<YouTubeVideo[]>(getGetYouTubeTrendsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetYouTubeTrendsQueryKey = () => {
+    return [
+    `/api/trends/youtube`
+    ] as const;
+    }
+
+
+export const getGetYouTubeTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getYouTubeTrends>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getYouTubeTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetYouTubeTrendsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getYouTubeTrends>>> = ({ signal }) => getYouTubeTrends({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getYouTubeTrends>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetYouTubeTrendsQueryResult = NonNullable<Awaited<ReturnType<typeof getYouTubeTrends>>>
+export type GetYouTubeTrendsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary YouTube Turkey trending videos
+ */
+
+export function useGetYouTubeTrends<TData = Awaited<ReturnType<typeof getYouTubeTrends>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getYouTubeTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetYouTubeTrendsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
